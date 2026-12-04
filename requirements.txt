@@ -1,0 +1,8 @@
+flask
+flask-cors
+numpy
+scikit-learn
+xgboost
+joblib
+torch
+pennylane

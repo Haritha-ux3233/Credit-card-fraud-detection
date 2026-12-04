@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credit Card Fraud Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ultra:#1d1a78; --ultra-2:#2a24b8; --ink:#16143a; --paper:#f6f5ff; --paper-2:#eceafc;
+  --line:#d9d6f5; --muted:#6a678f; --jade:#12b886; --vermilion:#ff4b36; --violet:#8b5cf6; --amber:#f5a524;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);line-height:1.55;
+  background:radial-gradient(1200px 600px at 85% -10%,#4a3fe0 0%,transparent 60%),
+             radial-gradient(900px 500px at -10% 30%,#2b1f9c 0%,transparent 60%),var(--ultra);
+  background-attachment:fixed;min-height:100vh}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:44px 20px 70px}
+
+/* header + hero */
+header{display:flex;align-items:center;gap:12px;color:#fff;margin-bottom:44px}
+.mark{width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center}
+header b{font-family:var(--display);font-size:1.25rem;letter-spacing:-.01em}
+header span{margin-left:auto;font-size:.85rem;color:#c9c5ff}
+.hero{color:#fff;max-width:700px;margin-bottom:34px}
+.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(2.3rem,5.4vw,4rem);line-height:1.02;letter-spacing:-.03em;margin:0 0 16px}
+.hero p{font-size:1.1rem;color:#d7d4ff;margin:0;max-width:56ch}
+
+.title{font-family:var(--display);font-weight:800;color:#fff;font-size:clamp(2rem,4.6vw,3.2rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 28px}
+/* layout */
+.cols{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--paper);border-radius:26px;padding:26px;box-shadow:0 30px 60px -30px rgba(8,6,60,.65)}
+.panel h2{font-family:var(--display);font-size:1.3rem;margin:0 0 4px;letter-spacing:-.01em}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 18px}
+
+/* input ticket */
+.presets{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.chip{font:inherit;font-weight:600;font-size:.9rem;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--ultra-2);color:var(--ultra-2)}
+.chip.fraud:hover{border-color:var(--vermilion);color:var(--vermilion)}
+.big{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:16px}
+@media(max-width:480px){.big{grid-template-columns:1fr}}
+.field label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+.field input,textarea{font:inherit;width:100%;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;color:var(--ink)}
+.big input{font-family:var(--display);font-weight:700;font-size:1.6rem;padding:10px 14px}
+.amount{position:relative}.amount i{position:absolute;left:14px;bottom:13px;font:700 1.3rem var(--display);color:var(--muted);font-style:normal}
+.amount input{padding-left:34px}
+.field input:focus,textarea:focus{border-color:var(--ultra-2);outline:none;box-shadow:0 0 0 4px rgba(42,36,184,.14)}
+.perf{height:14px;margin:6px -26px 18px;background:radial-gradient(circle at 7px 7px,var(--ultra) 6px,transparent 6.5px) 0 0/22px 14px repeat-x;opacity:.0}
+details{border:1.5px solid var(--line);border-radius:16px;background:#fff;margin-bottom:16px}
+summary{cursor:pointer;padding:14px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary small{font-weight:400;color:var(--muted)}
+summary:after{content:"+";font:700 1.3rem var(--display);color:var(--ultra-2);margin-left:10px;transition:transform .2s}
+details[open] summary:after{transform:rotate(45deg)}
+.inner{padding:0 16px 16px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:12px}
+.vgrid label{font-size:.72rem;color:var(--muted);display:block}
+.vgrid input{padding:7px 8px;border-radius:10px;font-size:.85rem}
+textarea{min-height:60px;font-size:.85rem;resize:vertical}
+.go{font:inherit;font-family:var(--display);font-weight:700;font-size:1.1rem;width:100%;padding:16px;border:0;border-radius:16px;background:var(--ultra-2);color:#fff;cursor:pointer;transition:.15s;box-shadow:0 12px 24px -10px rgba(42,36,184,.7)}
+.go:hover{background:var(--ultra);transform:translateY(-1px)}
+.go[disabled]{opacity:.6;cursor:wait;transform:none}
+.err{margin-top:12px;color:#b42318;font-size:.92rem;background:#fff1ef;border-radius:12px;padding:10px 14px}
+.err:empty{display:none}
+
+/* verdict */
+.verdict{position:sticky;top:20px}
+.gauge{width:100%;max-width:380px;margin:0 auto;display:block}
+.gauge .track{stroke:var(--paper-2)}
+.gauge .fill{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1),stroke .4s}
+.needle{transform-origin:150px 150px;transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.readout{text-align:center;margin-top:-62px;position:relative}
+.pct{font-family:var(--display);font-weight:800;font-size:3.4rem;letter-spacing:-.04em;line-height:1}
+.label{font-family:var(--display);font-weight:700;font-size:1.15rem;margin-top:6px}
+.sub{color:var(--muted);font-size:.88rem}
+.state-safe .pct,.state-safe .label{color:var(--jade)}
+.state-fraud .pct,.state-fraud .label{color:var(--vermilion)}
+.panel.pulse .gauge{animation:breathe 1.2s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+.judges{margin-top:26px;display:grid;gap:14px}
+.judge .top{display:flex;justify-content:space-between;font-weight:600;font-size:.92rem;margin-bottom:6px}
+.judge .top span:last-child{font-family:var(--display)}
+.jt{position:relative;height:10px;border-radius:99px;background:var(--paper-2)}
+.jt:after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.3;border-radius:2px}
+.jf{height:100%;border-radius:99px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.judge.ens{border-top:1.5px dashed var(--line);padding-top:14px}.judge.ens .top{font-family:var(--display);font-weight:800}
+.note{margin:18px 0 0;font-size:.82rem;color:var(--muted)}
+
+/* how it works */
+.how{margin-top:34px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:800px){.how{grid-template-columns:1fr}}
+.how div{color:#e3e1ff;padding:6px 4px;border-top:2px solid rgba(255,255,255,.28);padding-top:14px}
+.how h3{font-family:var(--display);color:#fff;margin:0 0 4px;font-size:1.1rem}
+.how p{margin:0;font-size:.92rem}
+footer{margin-top:40px;color:#b7b3f5;font-size:.82rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title">Credit Card Fraud Detection</h1>
+
+  <div class="cols">
+    <section class="panel" aria-labelledby="t1">
+      <h2 id="t1">Transaction details</h2>
+      <p class="hint">Start with an example, or type your own values.</p>
+      <div class="presets">
+        <button class="chip" id="bLegit">Try a normal purchase</button>
+        <button class="chip fraud" id="bFraud">Try a suspicious one</button>
+        <button class="chip" id="bClear">Reset</button>
+      </div>
+      <div class="big">
+        <div class="field amount"><label for="amt">Amount</label><i>$</i><input id="amt" type="number" step="any" value="0"></div>
+        <div class="field"><label for="tim">Seconds since first transaction</label><input id="tim" type="number" step="any" value="0"></div>
+      </div>
+      <details>
+        <summary>Anonymised card-network features <small>V1 to V28</small></summary>
+        <div class="inner">
+          <div class="vgrid" id="vgrid"></div>
+        </div>
+      </details>
+      <details>
+        <summary>Paste a full CSV row <small>Time, V1 to V28, Amount</small></summary>
+        <div class="inner">
+          <textarea id="paste" placeholder="0,-1.36,-0.07,2.54,…,149.62" aria-label="CSV row"></textarea>
+          <button class="chip" id="bApply" style="margin-top:10px">Fill fields from row</button>
+        </div>
+      </details>
+      <button class="go" id="bGo">Check transaction</button>
+      <div class="err" id="err" role="alert"></div>
+    </section>
+
+    <aside class="panel verdict" id="vp" aria-live="polite">
+      <h2>Verdict</h2>
+      <p class="hint" id="vhint">Waiting for a transaction.</p>
+      <svg class="gauge" viewBox="0 0 300 170" role="img" aria-label="Fraud probability gauge">
+        <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#12b886"/><stop offset=".5" stop-color="#f5a524"/><stop offset="1" stop-color="#ff4b36"/></linearGradient></defs>
+        <path class="track" d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke-width="22" stroke-linecap="round"/>
+        <path id="fill" class="fill" d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="url(#g)" stroke-width="22" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+        <line x1="150" y1="14" x2="150" y2="40" stroke="#16143a" stroke-width="2.5" opacity=".35"/>
+        <g class="needle" id="needle" style="transform:rotate(-90deg)"><line x1="150" y1="150" x2="150" y2="46" stroke="#16143a" stroke-width="4" stroke-linecap="round"/><circle cx="150" cy="150" r="9" fill="#16143a"/></g>
+      </svg>
+      <div class="readout" id="readout">
+        <div class="pct" id="pct">--</div>
+        <div class="label" id="lab">No result yet</div>
+        <div class="sub" id="sub">Chance this is fraud</div>
+      </div>
+      <div class="judges" id="judges" hidden>
+        <div class="judge"><div class="top"><span>Random Forest</span><span id="v1"></span></div><div class="jt"><div class="jf" id="b1"></div></div></div>
+        <div class="judge"><div class="top"><span>XGBoost</span><span id="v2"></span></div><div class="jt"><div class="jf" id="b2"></div></div></div>
+        <div class="judge"><div class="top"><span>Quantum circuit</span><span id="v3"></span></div><div class="jt"><div class="jf" id="b3"></div></div></div>
+        <div class="judge ens"><div class="top"><span>Final ensemble</span><span id="v4"></span></div><div class="jt"><div class="jf" id="b4"></div></div></div>
+      </div>
+      <p class="note" id="note" hidden>The line at the middle of each bar marks 50%, the point where a model leans towards fraud.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+const API = location.protocol.startsWith("http") ? "" : "http://localhost:5000";
+const $ = id => document.getElementById(id);
+let columns = [], iT = -1, iA = -1, vIdx = [];
+
+async function init(){
+  columns = (await (await fetch(API + "/api/meta")).json()).columns;
+  iT = columns.indexOf("Time"); iA = columns.indexOf("Amount");
+  columns.forEach((c,i)=>{ if(i!==iT && i!==iA) vIdx.push(i); });
+  $("vgrid").innerHTML = vIdx.map(i=>`<div><label for="f${i}">${columns[i]}</label><input id="f${i}" type="number" step="any" value="0"></div>`).join("");
+}
+const elFor = i => i===iT ? $("tim") : i===iA ? $("amt") : $("f"+i);
+const setValues = v => v.forEach((x,i)=> elFor(i).value = +(+x).toFixed(4));
+const getValues = () => columns.map((_,i)=> parseFloat(elFor(i).value));
+const showErr = m => $("err").textContent = m;
+
+async function sample(kind){
+  try{ showErr(""); setValues((await (await fetch(`${API}/api/sample?kind=${kind}`)).json()).values); }
+  catch{}
+}
+$("bLegit").onclick = () => sample("legit");
+$("bFraud").onclick = () => sample("fraud");
+$("bClear").onclick = () => { columns.forEach((_,i)=>elFor(i).value=0); showErr(""); reset(); };
+$("bApply").onclick = () => {
+  const v = $("paste").value.split(",").map(s=>parseFloat(s.trim()));
+  if(v.length!==columns.length || v.some(isNaN)){ showErr(`The row needs exactly ${columns.length} numbers separated by commas. You entered ${v.length}.`); return; }
+  showErr(""); setValues(v);
+};
+
+const pct = p => (p*100).toFixed(1) + "%";
+function setGauge(p){
+  $("fill").style.strokeDashoffset = 100 - p*100;
+  $("needle").style.transform = `rotate(${-90 + p*180}deg)`;
+}
+function reset(){
+  setGauge(0); $("pct").textContent="--"; $("lab").textContent="No result yet"; $("sub").textContent="Chance this is fraud";
+  $("vhint").textContent="Waiting for a transaction."; $("readout").className="readout"; $("judges").hidden=true; $("note").hidden=true;
+}
+function countUp(to){
+  const t0=performance.now(), d=900;
+  (function step(t){ const k=Math.min(1,(t-t0)/d); $("pct").textContent=(to*100*(1-Math.pow(1-k,3))).toFixed(1)+"%"; if(k<1) requestAnimationFrame(step); })(t0);
+}
+function judge(n,p){
+  $("v"+n).textContent = pct(p);
+  const b=$("b"+n); b.style.background = p>=.5 ? "var(--vermilion)" : "var(--jade)";
+  requestAnimationFrame(()=> b.style.width = Math.max(p*100,1.5)+"%");
+}
+
+$("bGo").onclick = async () => {
+  const vals = getValues();
+  if(vals.some(isNaN)){ showErr("Every field needs a number. Reset the form to fill the empty ones with 0."); return; }
+  showErr(""); $("bGo").disabled = true; $("bGo").textContent = "Checking…";
+  $("vp").classList.add("pulse"); $("vhint").textContent = "Running three models. The quantum simulation can take a few seconds.";
+  try{
+    const r = await fetch(API + "/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({values:vals})});
+    const d = await r.json(); if(!r.ok) throw new Error(d.error || "The server could not score this transaction.");
+    setGauge(d.ensemble); countUp(d.ensemble);
+    $("readout").className = "readout " + (d.is_fraud ? "state-fraud" : "state-safe");
+    $("lab").textContent = d.is_fraud ? "Likely fraud" : "Looks genuine";
+    $("sub").textContent = "Chance this is fraud";
+    $("vhint").textContent = d.is_fraud ? "Hold this payment and review it." : "No action needed.";
+    $("judges").hidden = false; $("note").hidden = false;
+    judge(1,d.random_forest); judge(2,d.xgboost); judge(3,d.quantum_vqc); judge(4,d.ensemble);
+  }catch(e){
+    reset(); showErr(e.message.includes("fetch") ? "Could not get a result. Please try again." : e.message);
+  }finally{
+    $("vp").classList.remove("pulse"); $("bGo").disabled=false; $("bGo").textContent="Check transaction";
+  }
+};
+init().catch(()=>{});
+</script>
+</body>
+</html>
